@@ -1,0 +1,32 @@
+@startuml C4_Context_Deposits_MVP
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+title MVP «Открытие депозитов онлайн»
+
+Person(new_cust, "Клиент (новый)")
+Person(existing_cust, "Клиент (действующий)")
+
+System_Boundary(bank, "Банк «Стандарт»") {
+  System(Website, "Сайт", "Публичный канал, просмотр депозитов, лиды")
+  System(IB, "Интернет-банк", "Канал для действующих клиентов")
+  System(CallCenter, "Платформа кол-центра", "Работа лидов, звонки, спецусловия")
+  System(Onboarding, "Deposits Onboarding", "Приём заявок, статусы, webhooks")
+  System(RateCatalog, "Каталог ставок", "Единый источник тарифов/ставок")
+  System(BO_UI, "Рабочее место БО", "Согласование ставок и статусов")
+  System(SMSGateway, "СМС-шлюз", "Отправка СМС")
+  System(ABS, "АБС", "Учёт и проведение операций по депозитам")
+}
+
+Rel(new_cust, Website, "Просмотр списка депозитов, подача лида", "HTTPS/TLS")
+Rel(Website, RateCatalog, "GET актуальные ставки", "HTTPS")
+Rel(Website, CallCenter, "Создание лида", "HTTPS")
+
+Rel(existing_cust, IB, "Просмотр персональных ставок, подача заявки", "HTTPS/TLS")
+Rel(IB, RateCatalog, "GET ставки/персонализация", "HTTPS")
+Rel(IB, Onboarding, "Создать заявку на вклад", "REST/HTTPS + OTP")
+
+Rel(BO_UI, Onboarding, "Согласование ставки / статус", "REST/HTTPS")
+Rel(BO_UI, ABS, "Открытие вклада вручную (операционист)", "UI/операции")
+
+Rel(Onboarding, SMSGateway, "Статусы: СМС клиенту", "REST/HTTPS")
+
+@enduml

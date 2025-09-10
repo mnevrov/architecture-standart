@@ -1,0 +1,44 @@
+@startuml C4_Containers_Deposits_MVP
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+title MVP «Открытие депозитов онлайн»
+
+System_Boundary(channels, "КАНАЛЫ") {
+  Container(Website, "Website", "PHP/React", "Публичный канал; лиды, просмотр ставок")
+  Container(IB, "Internet Bank", "ASP.NET MVC 4.5", "Монолит; канал для действующих клиентов")
+  Container(BFF, "IB BFF/Proxy", ".NET 8 (пример)", "Тонкая прослойка для новых API по вкладам")
+}
+
+System_Boundary(core, "CORE-СЕРВИСЫ") {
+  ContainerDb(RateDB, "MS SQL", "БД ставок")
+  Container(RateCatalog, "Rate Catalog", "Java/.NET", "Единый источник ставок")
+  ContainerDb(OnbDB, "MS SQL", "БД заявок")
+  Container(Onboarding, "Deposits Onboarding", "Java/Spring Boot", "Приём и жизненный цикл заявок, webhooks")
+  Container(BO_UI, "BO Workbench", "React/Java/.NET", "UI для БО депозитов/кредитов")
+  Container(Notif, "Notifications", "Service", "Шаблоны и отправка уведомлений")
+  Container(Broker, "Message Broker", "RabbitMQ → Kafka", "Очереди/события, ретраи, DLQ")
+}
+
+System_Boundary(enterprise, "ENTERPRISE") {
+  ContainerDb(ABSDB, "Oracle", "БД АБС")
+  Container(ABS, "ABS Core", "Delphi + PL/SQL", "Учёт и операции, ручной ввод в MVP")
+  Container(SMSGateway, "SMS Gateway", "API", "Отправка СМС через телеком-оператора")
+  Container(CallCenter, "Call Center Platform", "React/Java + PostgreSQL", "Работа лидов и звонков")
+  Container(IAM, "IAM/SSO", "SSO/TLS", "Аутентификация и управление доступом")
+}
+
+Rel(RateCatalog, RateDB, "JDBC/EF")
+Rel(Onboarding, OnbDB, "JDBC")
+Rel(Website, RateCatalog, "GET ставки", "HTTPS")
+Rel(IB, BFF, "Внутренние вызовы", "HTTP")
+Rel(BFF, Onboarding, "Создать заявку", "REST/HTTPS + OTP")
+Rel(IB, RateCatalog, "GET каталог/персональные ставки", "HTTPS")
+Rel(Website, CallCenter, "Создать лид", "REST/HTTPS")
+Rel(BO_UI, Onboarding, "Утвердить ставку / обновить статус", "REST/HTTPS")
+Rel(Onboarding, Notif, "Отправить уведомление", "REST/HTTPS")
+Rel(Notif, SMSGateway, "СМС", "REST/HTTPS")
+Rel(Onboarding, Broker, "Публикация событий статуса", "AMQP")
+Rel(RateCatalog, Broker, "Публикация событий об изменении ставок (опц.)", "AMQP")
+Rel(BO_UI, ABS, "Ручной ввод операций/договора", "UI")
+Rel(CallCenter, Onboarding, "Результат звонка/спецусловия (опц.)", "REST/HTTPS")
+
+@enduml
