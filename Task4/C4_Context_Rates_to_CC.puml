@@ -1,0 +1,25 @@
+@startuml C4_Context_Rates_to_CC
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+title Передача ставок в КЦ
+
+Person(Operator, "Оператор КЦ")
+Person(PartnerOp, "Оператор партнёрского КЦ")
+
+System_Boundary(Bank, "Банк «Стандарт»") {
+  System(RateCatalog, "Каталог ставок", "Единый источник ставок")
+  System(CCPlatform, "Платформа кол-центра", "Консультации клиентов")
+  System(PartnerExporter, "Partner Rates Exporter", "Генерация и публикация файлов ставок")
+  System(Website, "Сайт", "Публичный канал")
+  System(IB, "Интернет-банк", "Канал для клиентов")
+}
+System_Ext(PartnerCC, "Информационная система партнёра", "Получает файлы ставок")
+
+Rel(Operator, CCPlatform, "Консультация по ставкам")
+Rel(CCPlatform, RateCatalog, "Чтение ставок", "REST/HTTPS")
+Rel(Website, RateCatalog, "Чтение ставок", "HTTPS")
+Rel(IB, RateCatalog, "Чтение ставок", "HTTPS")
+Rel(PartnerExporter, RateCatalog, "Чтение ставок", "JDBC")
+Rel(PartnerExporter, PartnerCC, "Подписанная ссылка на файл", "HTTPS")
+Rel(PartnerOp, PartnerCC, "Скачать/просмотреть файл")
+
+@enduml

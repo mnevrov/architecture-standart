@@ -1,0 +1,31 @@
+@startuml C4_Components_Rates_to_CC
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+title Передача ставок в КЦ
+
+Container_Boundary(RateSvc, "Rate Delivery Domain") {
+  Component(RateAPI, "CC Rates API", "REST/HTTPS", "Эндпоинты: /rates, /rates/version; кэш/фильтры")
+  Component(RateReadModel, "Read Model/Cache", "MS SQL/Redis", "Кэш низкой задержки")
+  Component(RatesExporter, "Partner Rates Exporter", "Batch/Service", "Генерация CSV/XLSX по шаблону")
+  Component(SignedLinks, "Signed Links Host", "HTTPS", "Публикация и TTL ссылок на файлы")
+  Component(Scheduler, "Scheduler", "Quartz/CRON", "Расписания: daily, on-change")
+  Component(Audit, "Audit & Metrics", "Logs/Metrics", "Скачивания, свежесть ставок, ошибки")
+}
+
+Container(CC, "Call Center Platform", "React/Java + PostgreSQL", "UI операторов, кеш ставок") {
+  Component(CCUI, "CC UI", "React", "Страница «Актуальные ставки»")
+  Component(CCSvc, "CC Service", "Java/Spring", "Интеграция с CC Rates API; локальный кеш")
+}
+
+Container_Ext(Partner, "Partner CC System", "Внешняя", "Получает/читает файл ставок")
+
+Rel(CCSvc, RateAPI, "GET /rates, /rates/version", "HTTPS")
+Rel(RateAPI, RateReadModel, "Чтение")
+Rel(RatesExporter, RateReadModel, "Чтение/агрегация")
+Rel(RatesExporter, SignedLinks, "Публикация артефактов")
+Rel(Scheduler, RatesExporter, "Запуск задач")
+Rel(SignedLinks, Partner, "Скачивание файла", "HTTPS")
+Rel(Audit, SignedLinks, "Лог скачиваний")
+Rel(Audit, RatesExporter, "Лог генерации/ошибок")
+Rel(CCUI, CCSvc, "")
+
+@enduml
